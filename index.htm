@@ -1,0 +1,1674 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>小五數學：長方體摺紙圖樣挑戰</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --grid-size: 40px;
+            --bg-color: #ffffff;
+            --primary: #5a8f7b;
+            --error: #c75c5c;
+            --success: #5a8f7b;
+            --warning: #d4a754;
+            --text-dark: #2d3436;
+            --card-bg: #ffffff;
+            --border-color: #e0e0e0;
+        }
+
+        .dark {
+            --bg-color: #1a1d21;
+            --primary: #6db095;
+            --error: #e07676;
+            --success: #6db095;
+            --warning: #e0b86b;
+            --text-dark: #e8e6e3;
+            --card-bg: #252930;
+            --border-color: #3a3f47;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', 'Segoe UI', sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            color: var(--text-dark);
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        header {
+            background: linear-gradient(135deg, #3d5a4c 0%, #2d4438 100%);
+            color: #f0ebe0;
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+        }
+
+        .dark header {
+            background: linear-gradient(135deg, #2a3f35 0%, #1e2d26 100%);
+        }
+
+        header h1 {
+            font-size: 1.2rem;
+            margin: 0;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        #level-indicator {
+            background: rgba(255,255,255,0.15);
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            backdrop-filter: blur(4px);
+        }
+
+        #game-container {
+            display: flex;
+            flex: 1;
+            padding: 12px;
+            gap: 12px;
+            overflow: hidden;
+        }
+
+        #controls {
+            width: 320px;
+            min-width: 280px;
+            background: var(--card-bg);
+            padding: 16px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            z-index: 10;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+        }
+
+        #target-visual {
+            background: linear-gradient(145deg, var(--card-bg), var(--bg-color));
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 160px;
+        }
+
+        .cuboid-svg {
+            width: 100%;
+            height: 160px;
+        }
+
+        /* 3D Cuboid Container */
+        .cuboid-3d-container {
+            width: 100%;
+            height: 160px;
+            perspective: 500px;
+            perspective-origin: 50% 50%;
+            cursor: default;
+            touch-action: none;
+            user-select: none;
+        }
+
+        .cuboid-3d-container.can-rotate {
+            cursor: grab;
+        }
+
+        .cuboid-3d-container.can-rotate:active {
+            cursor: grabbing;
+        }
+
+        .cuboid-3d {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.1s ease-out;
+        }
+
+        .cuboid-face {
+            position: absolute;
+            border: 2px solid #01579b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 11px;
+            color: #01579b;
+            backface-visibility: visible;
+            box-sizing: border-box;
+        }
+
+        .dark .cuboid-face {
+            border-color: #6db095;
+            color: #e8e6e3;
+        }
+
+        .face-front { background: #81d4fa; }
+        .face-back { background: #b39ddb; }
+        .face-left { background: #90caf9; }
+        .face-right { background: #29b6f6; }
+        .face-top { background: #e1f5fe; }
+        .face-bottom { background: #ffcc80; }
+
+        .dark .face-front { background: #3d5a4c; }
+        .dark .face-back { background: #5a4a6b; }
+        .dark .face-left { background: #4a5d6b; }
+        .dark .face-right { background: #2d4438; }
+        .dark .face-top { background: #4a6b5d; }
+        .dark .face-bottom { background: #6b5a4a; }
+
+        .drag-hint {
+            font-size: 0.75rem;
+            color: var(--text-dark);
+            opacity: 0.6;
+            margin-top: 4px;
+        }
+
+        .face-label-bottom {
+            position: absolute;
+            bottom: 1px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 9px;
+            font-weight: bold;
+            color: #c62828;
+            white-space: nowrap;
+        }
+
+        .face-label-right {
+            position: absolute;
+            right: 1px;
+            top: 50%;
+            transform: translateY(-50%) rotate(90deg);
+            font-size: 9px;
+            font-weight: bold;
+            color: #c62828;
+            white-space: nowrap;
+        }
+
+        .dark .face-label-bottom,
+        .dark .face-label-right {
+            color: #f0c846;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .control-group label {
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: var(--border-color);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            border: none;
+        }
+
+        button {
+            padding: 12px 16px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 1rem;
+            transition: transform 0.15s, box-shadow 0.15s, opacity 0.2s;
+            font-family: inherit;
+        }
+
+        button:active {
+            transform: scale(0.97);
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-row button {
+            flex: 1;
+        }
+
+        .btn-rotate {
+            background: linear-gradient(135deg, var(--warning), #c99a45);
+            color: white;
+            box-shadow: 0 3px 12px rgba(212, 167, 84, 0.3);
+        }
+
+        .btn-undo {
+            background: linear-gradient(135deg, #7a8b99, #5d6d7a);
+            color: white;
+            box-shadow: 0 3px 12px rgba(122, 139, 153, 0.3);
+        }
+
+        .btn-undo:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-add {
+            background: linear-gradient(135deg, var(--primary), #4a7a68);
+            color: white;
+            box-shadow: 0 3px 12px rgba(90, 143, 123, 0.3);
+        }
+
+        .btn-hint {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            box-shadow: 0 3px 12px rgba(52, 152, 219, 0.3);
+        }
+
+        .btn-clear {
+            background: linear-gradient(135deg, #95a5a6, #7f8c8d);
+            color: white;
+            box-shadow: 0 3px 12px rgba(149, 165, 166, 0.3);
+        }
+
+        .btn-demo {
+            background: linear-gradient(135deg, #c75c5c, #a84848);
+            color: white;
+            margin-top: auto;
+            font-size: 1.1rem;
+            box-shadow: 0 4px 16px rgba(199, 92, 92, 0.3);
+        }
+
+        .tips-box {
+            font-size: 0.85rem;
+            color: var(--text-dark);
+            background: var(--bg-color);
+            padding: 12px;
+            border-radius: 10px;
+            flex: 1;
+            overflow-y: auto;
+            line-height: 1.6;
+            border: 1px solid var(--border-color);
+        }
+
+        .tips-box b {
+            color: var(--primary);
+        }
+
+        #assembly-area {
+            flex: 1;
+            background-color: var(--card-bg);
+            background-image:
+                linear-gradient(to right, var(--border-color) 1px, transparent 1px),
+                linear-gradient(to bottom, var(--border-color) 1px, transparent 1px);
+            background-size: var(--grid-size) var(--grid-size);
+            border: 2px solid var(--border-color);
+            border-radius: 16px;
+            position: relative;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        #trash-bin {
+            position: absolute;
+            bottom: 16px;
+            right: 16px;
+            width: 64px;
+            height: 64px;
+            background-color: rgba(199, 92, 92, 0.1);
+            border: 2px dashed var(--error);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--error);
+            font-size: 24px;
+            pointer-events: none;
+            transition: transform 0.2s, background-color 0.2s;
+        }
+
+        #trash-bin.active {
+            transform: scale(1.25);
+            background-color: rgba(199, 92, 92, 0.35);
+        }
+
+        .face {
+            position: absolute;
+            border: 3px solid #2d3436;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+            color: #2d3436;
+            cursor: move;
+            user-select: none;
+            box-sizing: border-box;
+            z-index: 5;
+            transition: background-color 0.3s, box-shadow 0.2s;
+            border-radius: 4px;
+            touch-action: none;
+        }
+
+        .face.dragging {
+            opacity: 0.85;
+            z-index: 100;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+        }
+
+        .face.error {
+            border-color: var(--error);
+            box-shadow: inset 0 0 0 4px rgba(199, 92, 92, 0.5);
+        }
+
+        #message-box {
+            position: fixed;
+            top: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 16px 28px;
+            border-radius: 12px;
+            color: white;
+            display: none;
+            z-index: 2000;
+            box-shadow: 0 6px 24px rgba(0,0,0,0.25);
+            text-align: center;
+            max-width: 85%;
+            font-size: 1.05rem;
+            line-height: 1.5;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+
+        .success-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.92);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 3000;
+            color: white;
+            text-align: center;
+            padding: 24px;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .summary-box {
+            text-align: left;
+            background: rgba(255,255,255,0.1);
+            padding: 24px 32px;
+            border-radius: 16px;
+            margin: 20px 0;
+            line-height: 1.9;
+            max-width: 550px;
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255,255,255,0.15);
+        }
+
+        .svg-label {
+            font-weight: bold;
+            fill: #000;
+            paint-order: stroke;
+            stroke: #fff;
+            stroke-width: 3px;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            font-size: 13px;
+        }
+
+        
+        /* Mobile Layout */
+        @media (max-width: 800px) {
+            :root {
+                --grid-size: 32px;
+            }
+
+            header {
+                padding: 10px 12px;
+            }
+
+            header h1 {
+                font-size: 1rem;
+            }
+
+            #game-container {
+                flex-direction: column;
+                padding: 8px;
+                gap: 8px;
+            }
+
+            #controls {
+                width: 100%;
+                min-width: auto;
+                flex-direction: row;
+                flex-wrap: wrap;
+                padding: 12px;
+                gap: 8px;
+                max-height: 45vh;
+                overflow-y: auto;
+            }
+
+            #target-visual {
+                width: 100%;
+                min-height: 140px;
+                padding: 8px;
+            }
+
+            .cuboid-svg {
+                height: 120px;
+            }
+
+            .control-group {
+                flex: 1;
+                min-width: 120px;
+            }
+
+            .btn-row {
+                width: 100%;
+            }
+
+            .btn-add, .btn-demo {
+                width: 100%;
+            }
+
+            .tips-box {
+                display: none;
+            }
+
+            #assembly-area {
+                min-height: 300px;
+            }
+
+            .face {
+                font-size: 12px;
+                border-width: 2px;
+            }
+
+            #trash-bin {
+                width: 56px;
+                height: 56px;
+                font-size: 20px;
+                bottom: 12px;
+                right: 12px;
+            }
+
+            #face-counter {
+                font-size: 0.8rem;
+                padding: 6px 10px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            :root {
+                --grid-size: 28px;
+            }
+
+            header h1 {
+                font-size: 0.9rem;
+            }
+
+            #level-indicator {
+                font-size: 0.75rem;
+                padding: 4px 10px;
+            }
+
+            button {
+                padding: 10px 12px;
+                font-size: 0.9rem;
+            }
+
+            .control-group label {
+                font-size: 0.85rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>📦 長方體摺紙圖樣挑戰</h1>
+    <div id="level-indicator">第 1 關 / 共 3 關</div>
+</header>
+
+<div id="game-container">
+    <div id="controls">
+        <div id="target-visual">
+            <b id="level-title" style="margin-bottom: 5px; font-size: 0.95rem;">目標立體圖</b>
+            <div class="cuboid-3d-container" id="cuboid-container">
+                <div class="cuboid-3d" id="cuboid-3d">
+                    <!-- Faces will be generated by JS -->
+                </div>
+            </div>
+            <div class="drag-hint" id="drag-hint" style="display: none;">👆 拖動旋轉立體</div>
+        </div>
+
+        <div class="control-group">
+            <label>邊長 A: <b id="valA">4</b> cm</label>
+            <input type="range" id="sliderA" min="1" max="10" value="4">
+        </div>
+        <div class="control-group">
+            <label>邊長 B: <b id="valB">4</b> cm</label>
+            <input type="range" id="sliderB" min="1" max="10" value="4">
+        </div>
+
+        <div class="btn-row">
+            <button class="btn-rotate" id="btn-rotate">🔄 旋轉</button>
+            <button class="btn-undo" id="btn-undo" disabled>↩️ 復原</button>
+        </div>
+
+        <button class="btn-add" id="btn-add">➕ 製造並放入組裝區</button>
+
+        <div class="btn-row">
+            <button class="btn-hint" id="btn-hint">💡 提示</button>
+            <button class="btn-clear" id="btn-clear">🗑️ 清空</button>
+        </div>
+
+        <div class="tips-box">
+            💡 <b>操作步驟：</b><br>
+            1. 先找出各個面的大小<br>
+            2. 編排每個面的位置<br>
+            <hr style="border: none; border-top: 1px solid var(--border-color); margin: 8px 0;">
+            • 相同大小的面會顯示<b>相同顏色</b>。<br>
+            • <b>點一下</b>已放置的面可旋轉它。<br>
+            • 拖曳到右下角紅圈可刪除零件。<br>
+            • 點擊「↩️ 復原」可回復上一步操作。
+        </div>
+
+        <button class="btn-demo" id="btn-demo">✅ 檢查答案</button>
+    </div>
+
+    <div id="assembly-area">
+        <div id="trash-bin">🗑️</div>
+    </div>
+</div>
+
+<div id="message-box"></div>
+
+<div id="success-overlay" class="success-overlay">
+    <h1 id="success-header" style="font-size: 2.8rem; color: #f0c846;">🎉 挑戰成功！</h1>
+
+    <div id="final-summary" class="summary-box"></div>
+
+    <button id="next-btn" style="background: linear-gradient(135deg, var(--success), #4a7a68); padding: 14px 44px; font-size: 1.2rem; color: white; border-radius: 12px; box-shadow: 0 4px 16px rgba(90, 143, 123, 0.4);">
+        下一關
+    </button>
+</div>
+
+<script>
+    // Dark mode detection
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.documentElement.classList.add('dark');
+    }
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', event => {
+        if (event.matches) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    });
+
+    const GRID_SIZE = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--grid-size')) || 40;
+
+    function getGridSize() {
+        return parseInt(getComputedStyle(document.documentElement).getPropertyValue('--grid-size')) || 40;
+    }
+
+    const LEVELS = [
+        {
+            level: 1,
+            target: { L: 4, W: 4, H: 1 },
+            title: "第1關:長方體",
+            goalSizes: { "4x4": 2, "1x4": 4 }
+        },
+        {
+            level: 2,
+            target: { L: 5, W: 4, H: 3 },
+            title: "第二關：三組不同面 (A)",
+            goalSizes: { "4x5": 2, "3x5": 2, "3x4": 2 }
+        },
+        {
+            level: 3,
+            target: { L: 6, W: 3, H: 2 },
+            title: "第三關：三組不同面 (B)",
+            goalSizes: { "3x6": 2, "2x6": 2, "2x3": 2 }
+        }
+    ];
+
+    const WRONG_ENCOURAGEMENTS = [
+        "勇於嘗試！",
+        "我看見你的努力！",
+        "不是你不行，只是這題需要多幾次練習和嘗試。",
+        "錯誤是很寶貴的。"
+    ];
+
+    const CORRECT_ENCOURAGEMENTS = [
+        "觀察力強！",
+        "我看見你的努力！",
+        "太出色了！"
+    ];
+
+    class CuboidGame {
+        constructor() {
+            this.currentLevelIndex = 0;
+            this.currentA = 4;
+            this.currentB = 4;
+            this.faces = [];
+            this.draggingElement = null;
+            this.offset = { x: 0, y: 0 };
+            this.undoStack = [];
+            this.maxUndo = 30;
+            this.consecutiveErrors = 0;
+            this.bonusMode = false;
+            this.firstSolution = null;
+            this.highestCompletedLevel = -1;
+            this.rotX = -25;
+            this.rotY = -35;
+            this.canRotate3D = false;
+
+            this.init();
+            this.loadLevel(0);
+        }
+
+        get currentLevel() { return LEVELS[this.currentLevelIndex]; }
+
+        init() {
+            const sA = document.getElementById('sliderA');
+            const sB = document.getElementById('sliderB');
+
+            sA.oninput = (e) => {
+                this.currentA = parseInt(e.target.value);
+                document.getElementById('valA').innerText = this.currentA;
+            };
+            sB.oninput = (e) => {
+                this.currentB = parseInt(e.target.value);
+                document.getElementById('valB').innerText = this.currentB;
+            };
+
+            // Button event listeners
+            document.getElementById('btn-rotate').addEventListener('click', () => this.rotateCurrent());
+            document.getElementById('btn-add').addEventListener('click', () => this.createFace());
+            document.getElementById('btn-demo').addEventListener('click', () => this.simulate());
+            document.getElementById('btn-undo').addEventListener('click', () => this.undo());
+            document.getElementById('btn-clear').addEventListener('click', () => this.clearAllFaces());
+            document.getElementById('btn-hint').addEventListener('click', () => this.enableRotation());
+
+            // Touch events for sliders
+            sA.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+            sB.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+
+            // 3D Cuboid drag rotation
+            this.init3DCuboidDrag();
+        }
+
+        init3DCuboidDrag() {
+            const container = document.getElementById('cuboid-container');
+            const cuboid = document.getElementById('cuboid-3d');
+            let isDragging = false;
+            let startX, startY;
+            this.rotX = -25;
+            this.rotY = -35;
+
+            const updateTransform = () => {
+                cuboid.style.transform = `rotateX(${this.rotX}deg) rotateY(${this.rotY}deg)`;
+            };
+
+            const onStart = (e) => {
+                isDragging = true;
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                startX = clientX;
+                startY = clientY;
+                cuboid.style.transition = 'none';
+            };
+
+            const onMove = (e) => {
+                if (!isDragging || !this.canRotate3D) return;
+                e.preventDefault();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                const deltaX = clientX - startX;
+                const deltaY = clientY - startY;
+
+                this.rotY += deltaX * 0.8;
+                this.rotX -= deltaY * 0.8;
+
+                // Limit vertical rotation
+                this.rotX = Math.max(-90, Math.min(90, this.rotX));
+
+                updateTransform();
+                startX = clientX;
+                startY = clientY;
+            };
+
+            const onEnd = () => {
+                isDragging = false;
+                cuboid.style.transition = 'transform 0.1s ease-out';
+            };
+
+            container.addEventListener('mousedown', onStart);
+            container.addEventListener('touchstart', onStart, { passive: false });
+            document.addEventListener('mousemove', onMove);
+            document.addEventListener('touchmove', onMove, { passive: false });
+            document.addEventListener('mouseup', onEnd);
+            document.addEventListener('touchend', onEnd);
+        }
+
+        saveState() {
+            const state = this.faces.map(f => ({
+                w: f.dataset.w,
+                h: f.dataset.h,
+                left: f.style.left,
+                top: f.style.top,
+                bg: f.style.backgroundColor
+            }));
+
+            this.undoStack.push(JSON.stringify(state));
+
+            if (this.undoStack.length > this.maxUndo) {
+                this.undoStack.shift();
+            }
+
+            this.updateUndoButton();
+        }
+
+        undo() {
+            if (this.undoStack.length === 0) return;
+
+            const stateJson = this.undoStack.pop();
+            const state = JSON.parse(stateJson);
+
+            // Remove all current faces
+            this.faces.forEach(f => f.remove());
+            this.faces = [];
+
+            // Recreate faces from state
+            state.forEach(faceData => {
+                const faceEl = document.createElement('div');
+                faceEl.className = 'face';
+                faceEl.innerText = `${faceData.w}x${faceData.h}`;
+                faceEl.style.width = (parseInt(faceData.w) * getGridSize()) + 'px';
+                faceEl.style.height = (parseInt(faceData.h) * getGridSize()) + 'px';
+                faceEl.style.backgroundColor = faceData.bg;
+                faceEl.style.left = faceData.left;
+                faceEl.style.top = faceData.top;
+                faceEl.dataset.w = faceData.w;
+                faceEl.dataset.h = faceData.h;
+
+                this.addDragListeners(faceEl);
+                document.getElementById('assembly-area').appendChild(faceEl);
+                this.faces.push(faceEl);
+            });
+
+            this.updateUndoButton();
+            this.checkOverlaps();
+        }
+
+        updateUndoButton() {
+            const btn = document.getElementById('btn-undo');
+            btn.disabled = this.undoStack.length === 0;
+        }
+
+        loadLevel(index) {
+            // Enforce sequential progression - can't skip levels
+            if (index > this.highestCompletedLevel + 1) {
+                this.showMessage(`請先完成第 ${this.highestCompletedLevel + 2} 關！不可跳關。`, 'var(--error)');
+                return;
+            }
+
+            this.currentLevelIndex = index;
+            const level = this.currentLevel;
+            this.consecutiveErrors = 0;
+            this.bonusMode = false;
+            this.firstSolution = null;
+            this.canRotate3D = false;
+            this.rotX = -25;
+            this.rotY = -35;
+
+            document.getElementById('level-indicator').innerText = `第 ${level.level} 關 / 共 ${LEVELS.length} 關`;
+            document.getElementById('level-title').innerText = level.title;
+            document.getElementById('drag-hint').style.display = 'none';
+            document.getElementById('cuboid-container').classList.remove('can-rotate');
+
+            this.faces.forEach(f => f.remove());
+            this.faces = [];
+            this.undoStack = [];
+            this.updateUndoButton();
+            document.getElementById('success-overlay').style.display = 'none';
+
+            this.build3DCuboid(level.target);
+
+            this.currentA = level.target.L;
+            this.currentB = level.target.W;
+            document.getElementById('sliderA').value = this.currentA;
+            document.getElementById('valA').innerText = this.currentA;
+            document.getElementById('sliderB').value = this.currentB;
+            document.getElementById('valB').innerText = this.currentB;
+        }
+
+        build3DCuboid(target) {
+            const cuboid = document.getElementById('cuboid-3d');
+            const container = document.getElementById('cuboid-container');
+
+            // Scale dimensions to fit in container - larger size with minimum face size
+            const maxDim = Math.max(target.L, target.W, target.H);
+            const scale = Math.min(20, 140 / maxDim);
+
+            const L = Math.max(target.L * scale, 40); // width (X) - min 40px
+            const W = Math.max(target.W * scale, 40); // depth (Z) - min 40px
+            const H = Math.max(target.H * scale, 25); // height (Y) - min 25px
+
+            // Center offset
+            const containerRect = container.getBoundingClientRect();
+            const cx = containerRect.width / 2;
+            const cy = 80; // center Y in container
+
+            cuboid.innerHTML = `
+                <!-- Front face (L x H) with L and H labels -->
+                <div class="cuboid-face face-front" style="
+                    width: ${L}px; height: ${H}px;
+                    left: ${cx - L/2}px; top: ${cy - H/2}px;
+                    transform: translateZ(${W/2}px);
+                ">
+                    <span class="face-label-bottom">${target.L} cm</span>
+                    <span class="face-label-right">${target.H} cm</span>
+                </div>
+
+                <!-- Back face (L x H) -->
+                <div class="cuboid-face face-back" style="
+                    width: ${L}px; height: ${H}px;
+                    left: ${cx - L/2}px; top: ${cy - H/2}px;
+                    transform: translateZ(${-W/2}px) rotateY(180deg);
+                "></div>
+
+                <!-- Left face (W x H) -->
+                <div class="cuboid-face face-left" style="
+                    width: ${W}px; height: ${H}px;
+                    left: ${cx - W/2}px; top: ${cy - H/2}px;
+                    transform: translateX(${-L/2}px) rotateY(-90deg);
+                "></div>
+
+                <!-- Right face (W x H) with W label -->
+                <div class="cuboid-face face-right" style="
+                    width: ${W}px; height: ${H}px;
+                    left: ${cx - W/2}px; top: ${cy - H/2}px;
+                    transform: translateX(${L/2}px) rotateY(90deg);
+                ">
+                    <span class="face-label-bottom">${target.W} cm</span>
+                </div>
+
+                <!-- Top face (L x W) -->
+                <div class="cuboid-face face-top" style="
+                    width: ${L}px; height: ${W}px;
+                    left: ${cx - L/2}px; top: ${cy - W/2}px;
+                    transform: translateY(${-H/2}px) rotateX(90deg);
+                "></div>
+
+                <!-- Bottom face (L x W) -->
+                <div class="cuboid-face face-bottom" style="
+                    width: ${L}px; height: ${W}px;
+                    left: ${cx - L/2}px; top: ${cy - W/2}px;
+                    transform: translateY(${H/2}px) rotateX(-90deg);
+                "></div>
+            `;
+
+            // Set initial rotation
+            cuboid.style.transform = `rotateX(${this.rotX}deg) rotateY(${this.rotY}deg)`;
+        }
+
+        getColorForSize(w, h) {
+            const min = Math.min(w, h), max = Math.max(w, h);
+            const key = `${min}x${max}`;
+            const palette = {
+                "4x4": "#8e6caf", "1x4": "#d4a754", "4x5": "#c75c5c",
+                "3x5": "#5a8f7b", "3x4": "#5789a6", "3x6": "#cc7a4a",
+                "2x6": "#4a9e8f", "2x3": "#6b7c8a"
+            };
+            const hex = palette[key] || "#8a9ba8";
+            return hex + "cc";
+        }
+
+        createFace() {
+            if (this.faces.length >= 6) {
+                this.showMessage("盒子只有 6 個面喔！先試試看檢查答案吧。", "var(--warning)");
+                return;
+            }
+
+            this.saveState();
+
+            const gridSize = getGridSize();
+            const faceEl = document.createElement('div');
+            faceEl.className = 'face';
+            faceEl.innerText = `${this.currentA}x${this.currentB}`;
+            faceEl.style.width = (this.currentA * gridSize) + 'px';
+            faceEl.style.height = (this.currentB * gridSize) + 'px';
+            faceEl.style.backgroundColor = this.getColorForSize(this.currentA, this.currentB);
+            faceEl.style.left = gridSize + 'px';
+            faceEl.style.top = (gridSize + this.faces.length * 10) + 'px';
+            faceEl.dataset.w = this.currentA;
+            faceEl.dataset.h = this.currentB;
+
+            this.addDragListeners(faceEl);
+            document.getElementById('assembly-area').appendChild(faceEl);
+            this.faces.push(faceEl);
+            this.checkOverlaps();
+        }
+
+        addDragListeners(el) {
+            // Track for distinguishing tap vs drag
+            let startX, startY, startTime, hasMoved;
+
+            const onStart = (e) => {
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                startX = clientX;
+                startY = clientY;
+                startTime = Date.now();
+                hasMoved = false;
+                this.startDrag(e, el);
+            };
+
+            const onMove = (e) => {
+                if (!this.draggingElement) return;
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                const dx = Math.abs(clientX - startX);
+                const dy = Math.abs(clientY - startY);
+                if (dx > 10 || dy > 10) {
+                    hasMoved = true;
+                }
+            };
+
+            const onEnd = (e) => {
+                const elapsed = Date.now() - startTime;
+                // If it was a quick tap without much movement, rotate the face
+                if (!hasMoved && elapsed < 300) {
+                    this.rotateFace(el);
+                }
+            };
+
+            // Mouse events
+            el.addEventListener('mousedown', onStart);
+            el.addEventListener('mousemove', onMove);
+            el.addEventListener('mouseup', onEnd);
+
+            // Touch events
+            el.addEventListener('touchstart', onStart, { passive: false });
+            el.addEventListener('touchmove', onMove, { passive: false });
+            el.addEventListener('touchend', onEnd);
+        }
+
+        rotateFace(el) {
+            this.saveState();
+
+            const gridSize = getGridSize();
+            const w = parseInt(el.dataset.w);
+            const h = parseInt(el.dataset.h);
+
+            // Swap width and height
+            el.dataset.w = h;
+            el.dataset.h = w;
+            el.style.width = (h * gridSize) + 'px';
+            el.style.height = (w * gridSize) + 'px';
+            el.innerText = `${h}x${w}`;
+
+            // Visual feedback
+            el.style.transition = 'transform 0.2s ease';
+            el.style.transform = 'scale(1.05)';
+            setTimeout(() => {
+                el.style.transform = 'scale(1)';
+                setTimeout(() => {
+                    el.style.transition = '';
+                }, 200);
+            }, 100);
+
+            this.checkOverlaps();
+        }
+
+        startDrag(e, el) {
+            e.preventDefault();
+
+            this.saveState();
+
+            this.draggingElement = el;
+            el.classList.add('dragging');
+
+            const rect = el.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+            this.offset = {
+                x: clientX - rect.left,
+                y: clientY - rect.top
+            };
+
+            // Mouse events
+            document.addEventListener('mousemove', this.doDragBound = (e) => this.doDrag(e));
+            document.addEventListener('mouseup', this.stopDragBound = () => this.stopDrag());
+
+            // Touch events
+            document.addEventListener('touchmove', this.doDragBound, { passive: false });
+            document.addEventListener('touchend', this.stopDragBound);
+            document.addEventListener('touchcancel', this.stopDragBound);
+        }
+
+        doDrag(e) {
+            if (!this.draggingElement) return;
+            e.preventDefault();
+
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+            const area = document.getElementById('assembly-area').getBoundingClientRect();
+            const trash = document.getElementById('trash-bin').getBoundingClientRect();
+            const gridSize = getGridSize();
+
+            let x = clientX - area.left - this.offset.x;
+            let y = clientY - area.top - this.offset.y;
+
+            const snX = Math.round(x / gridSize) * gridSize;
+            const snY = Math.round(y / gridSize) * gridSize;
+
+            this.draggingElement.style.left = snX + 'px';
+            this.draggingElement.style.top = snY + 'px';
+
+            const curRect = this.draggingElement.getBoundingClientRect();
+            const isOverTrash = curRect.right > trash.left && curRect.bottom > trash.top &&
+                               curRect.left < trash.right && curRect.top < trash.bottom;
+            document.getElementById('trash-bin').classList.toggle('active', isOverTrash);
+
+            this.checkOverlaps();
+        }
+
+        stopDrag() {
+            if (!this.draggingElement) return;
+
+            const trash = document.getElementById('trash-bin').getBoundingClientRect();
+            const curRect = this.draggingElement.getBoundingClientRect();
+            const isOverTrash = curRect.right > trash.left && curRect.bottom > trash.top &&
+                               curRect.left < trash.right && curRect.top < trash.bottom;
+
+            if (isOverTrash) {
+                this.faces = this.faces.filter(f => f !== this.draggingElement);
+                this.draggingElement.remove();
+            }
+
+            document.getElementById('trash-bin').classList.remove('active');
+            this.draggingElement.classList.remove('dragging');
+            this.draggingElement = null;
+
+            // Remove all event listeners
+            document.removeEventListener('mousemove', this.doDragBound);
+            document.removeEventListener('mouseup', this.stopDragBound);
+            document.removeEventListener('touchmove', this.doDragBound);
+            document.removeEventListener('touchend', this.stopDragBound);
+            document.removeEventListener('touchcancel', this.stopDragBound);
+
+            this.checkOverlaps();
+        }
+
+        checkOverlaps() {
+            this.faces.forEach(f => f.classList.remove('error'));
+            for (let i = 0; i < this.faces.length; i++) {
+                for (let j = i + 1; j < this.faces.length; j++) {
+                    const r1 = this.faces[i].getBoundingClientRect();
+                    const r2 = this.faces[j].getBoundingClientRect();
+                    const overlap = !(r1.right <= r2.left + 2 || r1.left >= r2.right - 2 ||
+                                     r1.bottom <= r2.top + 2 || r1.top >= r2.bottom - 2);
+                    if (overlap) {
+                        this.faces[i].classList.add('error');
+                        this.faces[j].classList.add('error');
+                    }
+                }
+            }
+        }
+
+        // Get face position and size in grid units
+        getFaceGridInfo(faceEl) {
+            const gridSize = getGridSize();
+            const left = parseInt(faceEl.style.left) || 0;
+            const top = parseInt(faceEl.style.top) || 0;
+            const w = parseInt(faceEl.dataset.w);
+            const h = parseInt(faceEl.dataset.h);
+            return {
+                x: Math.round(left / gridSize),
+                y: Math.round(top / gridSize),
+                w: w,
+                h: h
+            };
+        }
+
+        // Find neighbors with perfect edge alignment for each face
+        getNeighborsMap() {
+            const faceData = this.faces.map(f => this.getFaceGridInfo(f));
+            const neighborsMap = [];
+
+            for (let i = 0; i < this.faces.length; i++) {
+                const f = faceData[i];
+                const result = { up: -1, down: -1, left: -1, right: -1 };
+
+                for (let j = 0; j < this.faces.length; j++) {
+                    if (i === j) continue;
+                    const o = faceData[j];
+
+                    // o is above f (o's bottom edge = f's top edge, same width, aligned)
+                    if (o.y + o.h === f.y && o.x === f.x && o.w === f.w) result.up = j;
+                    // o is below f
+                    if (f.y + f.h === o.y && o.x === f.x && o.w === f.w) result.down = j;
+                    // o is left of f (same height, aligned)
+                    if (o.x + o.w === f.x && o.y === f.y && o.h === f.h) result.left = j;
+                    // o is right of f
+                    if (f.x + f.w === o.x && o.y === f.y && o.h === f.h) result.right = j;
+                }
+                neighborsMap.push(result);
+            }
+            return neighborsMap;
+        }
+
+        // Check connectivity using the neighbors map
+        checkConnectivity() {
+            if (this.faces.length === 0) return { connected: false };
+
+            const neighborsMap = this.getNeighborsMap();
+            const visited = new Set();
+            const queue = [0];
+            visited.add(0);
+
+            while (queue.length > 0) {
+                const current = queue.shift();
+                const neighbors = neighborsMap[current];
+                for (const dir of ['up', 'down', 'left', 'right']) {
+                    const neighbor = neighbors[dir];
+                    if (neighbor !== -1 && !visited.has(neighbor)) {
+                        visited.add(neighbor);
+                        queue.push(neighbor);
+                    }
+                }
+            }
+
+            return { connected: visited.size === this.faces.length };
+        }
+
+        // Simulate 3D folding to validate the net
+        validateCuboidNet() {
+            const neighborsMap = this.getNeighborsMap();
+
+            // Vector operations
+            const vecNeg = (v) => [-v[0], -v[1], -v[2]];
+
+            // Compute new orientation after folding in a direction
+            const fold = (orient, dir) => {
+                const { normal, localX, localY } = orient;
+                switch (dir) {
+                    case 'up':
+                        return { normal: localY, localX: localX, localY: vecNeg(normal) };
+                    case 'down':
+                        return { normal: vecNeg(localY), localX: localX, localY: normal };
+                    case 'right':
+                        return { normal: localX, localX: vecNeg(normal), localY: localY };
+                    case 'left':
+                        return { normal: vecNeg(localX), localX: normal, localY: localY };
+                }
+            };
+
+            // Map normal vector to cuboid position name
+            const normalToPos = (n) => {
+                if (n[2] < 0) return 'bottom';
+                if (n[2] > 0) return 'top';
+                if (n[1] < 0) return 'front';
+                if (n[1] > 0) return 'back';
+                if (n[0] < 0) return 'left';
+                if (n[0] > 0) return 'right';
+                return null;
+            };
+
+            // Try each face as potential base
+            for (let base = 0; base < 6; base++) {
+                const orientations = new Array(6).fill(null);
+                orientations[base] = {
+                    normal: [0, 0, -1],
+                    localX: [1, 0, 0],
+                    localY: [0, 1, 0]
+                };
+
+                const visited = new Set([base]);
+                const queue = [base];
+                let valid = true;
+
+                while (queue.length > 0 && valid) {
+                    const curr = queue.shift();
+                    const currOrient = orientations[curr];
+                    const neighbors = neighborsMap[curr];
+
+                    for (const dir of ['up', 'down', 'left', 'right']) {
+                        const neighbor = neighbors[dir];
+                        if (neighbor === -1) continue;
+
+                        const newOrient = fold(currOrient, dir);
+                        const newPos = normalToPos(newOrient.normal);
+
+                        if (visited.has(neighbor)) {
+                            // Check consistency - should reach same position
+                            const existingPos = normalToPos(orientations[neighbor].normal);
+                            if (existingPos !== newPos) {
+                                valid = false;
+                            }
+                        } else {
+                            // Check if this position is already taken by another face
+                            let posTaken = false;
+                            for (let k = 0; k < 6; k++) {
+                                if (orientations[k] && normalToPos(orientations[k].normal) === newPos) {
+                                    posTaken = true;
+                                    break;
+                                }
+                            }
+
+                            if (posTaken) {
+                                valid = false;
+                            } else {
+                                orientations[neighbor] = newOrient;
+                                visited.add(neighbor);
+                                queue.push(neighbor);
+                            }
+                        }
+                    }
+                }
+
+                // Check if all 6 faces were assigned unique positions
+                if (valid && visited.size === 6) {
+                    const positions = orientations.map(o => normalToPos(o.normal));
+                    const uniquePositions = new Set(positions);
+                    if (uniquePositions.size === 6) {
+                        return { valid: true };
+                    }
+                }
+            }
+
+            return { valid: false };
+        }
+
+        showError(message) {
+            this.consecutiveErrors++;
+            // Only show encouragement after 2 consecutive errors
+            if (this.consecutiveErrors >= 2) {
+                const encouragement = WRONG_ENCOURAGEMENTS[Math.floor(Math.random() * WRONG_ENCOURAGEMENTS.length)];
+                this.showMessage(`${message}`, "var(--error)");
+                // Show encouragement separately
+                setTimeout(() => {
+                    this.showEncouragement(encouragement, false);
+                }, 300);
+            } else {
+                this.showMessage(message, "var(--error)");
+            }
+        }
+
+        showEncouragement(text, isSuccess) {
+            const box = document.createElement('div');
+            box.style.cssText = `
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%) scale(0);
+                padding: 30px 50px;
+                border-radius: 20px;
+                color: white;
+                z-index: 2500;
+                box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+                text-align: center;
+                font-size: 1.8rem;
+                font-weight: bold;
+                background: ${isSuccess ? 'linear-gradient(135deg, #2ecc71, #27ae60)' : 'linear-gradient(135deg, #9b59b6, #8e44ad)'};
+                animation: popIn 0.4s ease forwards;
+            `;
+            box.innerText = text;
+
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes popIn {
+                    0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+                    50% { transform: translate(-50%, -50%) scale(1.1); }
+                    100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+                }
+                @keyframes popOut {
+                    0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+                    100% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+                }
+            `;
+            document.head.appendChild(style);
+            document.body.appendChild(box);
+
+            setTimeout(() => {
+                box.style.animation = 'popOut 0.3s ease forwards';
+                setTimeout(() => {
+                    box.remove();
+                    style.remove();
+                }, 300);
+            }, 1500);
+        }
+
+        simulate() {
+            // 1. Check face count
+            if (this.faces.length !== 6) {
+                this.showError(`請檢查「面的數量」是否正確？長方體應該要有 6 個面。`);
+                return;
+            }
+
+            // 2. Check face sizes
+            const sizes = this.faces.map(f => [parseInt(f.dataset.w), parseInt(f.dataset.h)].sort((a,b)=>a-b).join('x'));
+            const sizeCounts = {};
+            sizes.forEach(s => sizeCounts[s] = (sizeCounts[s] || 0) + 1);
+            const goalSizes = this.currentLevel.goalSizes;
+            let match = true;
+            for (let s in goalSizes) {
+                if (sizeCounts[s] !== goalSizes[s]) match = false;
+            }
+            for (let s in sizeCounts) {
+                if (!goalSizes[s]) match = false;
+            }
+
+            if (!match) {
+                this.showError(`請檢查「每塊面的大小」是否正確？觀察看看是否有對應的矩形。`);
+                return;
+            }
+
+            // 3. Check for overlaps in 2D
+            if (this.faces.some(f => f.classList.contains('error'))) {
+                this.showError(`請檢查「面是否有重疊」？展開圖的面不能重疊。`);
+                return;
+            }
+
+            // 4. Check connectivity
+            const connectivity = this.checkConnectivity();
+            if (!connectivity.connected) {
+                this.showError(`請檢查「面是否相連」？所有的面必須邊對邊連在一起才能摺疊。`);
+                return;
+            }
+
+            // 5. Check that same-size faces are not adjacent (opposite faces can't touch)
+            const neighborsMap = this.getNeighborsMap();
+            const faceData = this.faces.map(f => this.getFaceGridInfo(f));
+
+            const getSizeKey = (f) => {
+                const min = Math.min(f.w, f.h);
+                const max = Math.max(f.w, f.h);
+                return `${min}x${max}`;
+            };
+
+            let sameSizeAdjacent = false;
+            for (let i = 0; i < this.faces.length; i++) {
+                const neighbors = neighborsMap[i];
+                const mySize = getSizeKey(faceData[i]);
+                for (const dir of ['up', 'down', 'left', 'right']) {
+                    const neighborIdx = neighbors[dir];
+                    if (neighborIdx !== -1) {
+                        const neighborSize = getSizeKey(faceData[neighborIdx]);
+                        if (mySize === neighborSize) {
+                            sameSizeAdjacent = true;
+                            this.faces[i].classList.add('error');
+                            this.faces[neighborIdx].classList.add('error');
+                        }
+                    }
+                }
+            }
+
+            if (sameSizeAdjacent) {
+                this.showError(`相同大小的面不能相連！相對的兩個面中間必須隔著另一個面。`);
+                return;
+            }
+
+            // 6. Simulate 3D folding - check if faces overlap when folded
+            const foldResult = this.validateCuboidNet();
+            if (!foldResult.valid) {
+                this.showError(`這個展開圖摺疊後會有面重疊！請調整面的位置。`);
+                return;
+            }
+
+            // All checks passed!
+            this.consecutiveErrors = 0;
+
+            // Update highest completed level (only for regular completion, not bonus)
+            if (!this.bonusMode && this.currentLevelIndex > this.highestCompletedLevel) {
+                this.highestCompletedLevel = this.currentLevelIndex;
+            }
+
+            // Check if in bonus mode
+            if (this.bonusMode) {
+                const currentSig = this.getCurrentSolutionSignature();
+                if (currentSig === this.firstSolution) {
+                    this.showError(`這個圖樣跟之前的一樣！請創作一個不同的摺紙圖樣。`);
+                    return;
+                }
+                // Bonus completed!
+                this.showBonusComplete();
+                return;
+            }
+
+            // Save first solution
+            this.firstSolution = this.getCurrentSolutionSignature();
+
+            const encouragement = CORRECT_ENCOURAGEMENTS[Math.floor(Math.random() * CORRECT_ENCOURAGEMENTS.length)];
+            this.showEncouragement(encouragement, true);
+            setTimeout(() => this.showSuccessOverlay(), 1800);
+        }
+
+        getCurrentSolutionSignature() {
+            const faceData = this.faces.map(f => this.getFaceGridInfo(f));
+            const minX = Math.min(...faceData.map(f => f.x));
+            const minY = Math.min(...faceData.map(f => f.y));
+            const normalized = faceData.map(f => ({
+                x: f.x - minX,
+                y: f.y - minY,
+                w: f.w,
+                h: f.h
+            }));
+            normalized.sort((a, b) => a.y - b.y || a.x - b.x);
+            return JSON.stringify(normalized);
+        }
+
+        showBonusComplete() {
+            const overlay = document.getElementById('success-overlay');
+            const summary = document.getElementById('final-summary');
+            const btn = document.getElementById('next-btn');
+
+            overlay.style.display = 'flex';
+            document.getElementById('success-header').innerText = "🌟 進階挑戰完成！";
+            summary.innerHTML = `
+                <p style="font-size: 1.5rem; text-align: center; color: #f0c846; font-weight: bold;">
+                    數學講求創造力，你做到了！
+                </p>
+                <p style="font-size: 1.1rem; text-align: center; margin-top: 15px;">
+                    你成功創作了兩個不同的摺紙圖樣！
+                </p>
+            `;
+
+            const isLast = this.currentLevelIndex === LEVELS.length - 1;
+            if (isLast) {
+                btn.innerText = "🏆 完成全部挑戰";
+                btn.onclick = () => {
+                    this.bonusMode = false;
+                    this.showFinalSummary();
+                };
+            } else {
+                btn.innerText = "▶️ 下一關";
+                btn.onclick = () => this.loadLevel(this.currentLevelIndex + 1);
+            }
+        }
+
+        showFinalSummary() {
+            const overlay = document.getElementById('success-overlay');
+            const summary = document.getElementById('final-summary');
+            const btn = document.getElementById('next-btn');
+
+            overlay.style.display = 'flex';
+            document.getElementById('success-header').innerText = "🏆 全部完成！";
+            summary.innerHTML = `
+                <b>📐 長方體摺紙圖樣製作小總結：</b>
+                <ul style="padding-left: 20px; margin-top: 12px;">
+                    <li><b>面：</b>長方體必有 6 個面。</li>
+                    <li><b>配對：</b>相對面的形狀和大小必須完全相同（共有三組）。</li>
+                    <li><b>邊：</b>拼砌時，相鄰接觸的邊長度必須互相配合。</li>
+                    <li><b>佈局：</b>展開圖的六個面必須相連，且摺疊後不能有重疊或缺口。</li>
+                    <li><b>排列：</b>相同大小的面（相對面）不能直接相連，中間必須隔著另一個面。</li>
+                </ul>
+                <p style="text-align: center; font-weight: bold; margin-top: 20px; color: #f0c846;">🎊 恭喜你完成所有練習！</p>
+            `;
+            btn.innerText = "🔄 重新挑戰";
+            btn.onclick = () => location.reload();
+        }
+
+        startBonusChallenge() {
+            this.bonusMode = true;
+            document.getElementById('success-overlay').style.display = 'none';
+            document.getElementById('level-indicator').innerText = `第 ${this.currentLevel.level} 關 - 進階挑戰`;
+            this.showMessage("請創作一個不同的摺紙圖樣！", "var(--primary)");
+        }
+
+        showSuccessOverlay() {
+            const overlay = document.getElementById('success-overlay');
+            const summary = document.getElementById('final-summary');
+            const btn = document.getElementById('next-btn');
+            const isLast = this.currentLevelIndex === LEVELS.length - 1;
+
+            overlay.style.display = 'flex';
+
+            if (isLast && !this.bonusMode) {
+                document.getElementById('success-header').innerText = "🎉 關卡完成！";
+                summary.innerHTML = `
+                    <p style="font-size: 1.3rem; text-align: center;">太棒了！你完美觀察了面的大小與配對。</p>
+                    <p style="font-size: 1.1rem; text-align: center; margin-top: 10px; color: #aaa;">想挑戰進階題嗎？</p>
+                `;
+                btn.innerText = "🏆 完成挑戰";
+                btn.onclick = () => this.showFinalSummary();
+
+                // Add bonus button
+                let bonusBtn = document.getElementById('bonus-btn');
+                if (!bonusBtn) {
+                    bonusBtn = document.createElement('button');
+                    bonusBtn.id = 'bonus-btn';
+                    bonusBtn.style.cssText = 'background: linear-gradient(135deg, #9b59b6, #8e44ad); padding: 12px 30px; font-size: 1.1rem; color: white; border-radius: 10px; border: none; cursor: pointer; margin-top: 10px; font-weight: bold;';
+                    btn.parentNode.insertBefore(bonusBtn, btn.nextSibling);
+                }
+                bonusBtn.innerText = "⭐ 進階挑戰";
+                bonusBtn.style.display = 'inline-block';
+                bonusBtn.onclick = () => this.startBonusChallenge();
+            } else if (!this.bonusMode) {
+                document.getElementById('success-header').innerText = "🎉 關卡完成！";
+                summary.innerHTML = `
+                    <p style="font-size: 1.3rem; text-align: center;">太棒了！你完美觀察了面的大小與配對。</p>
+                    <p style="font-size: 1.1rem; text-align: center; margin-top: 10px; color: #aaa;">想挑戰進階題嗎？</p>
+                `;
+                btn.innerText = "▶️ 下一關";
+                btn.onclick = () => this.loadLevel(this.currentLevelIndex + 1);
+
+                // Add bonus button
+                let bonusBtn = document.getElementById('bonus-btn');
+                if (!bonusBtn) {
+                    bonusBtn = document.createElement('button');
+                    bonusBtn.id = 'bonus-btn';
+                    bonusBtn.style.cssText = 'background: linear-gradient(135deg, #9b59b6, #8e44ad); padding: 12px 30px; font-size: 1.1rem; color: white; border-radius: 10px; border: none; cursor: pointer; margin-top: 10px; font-weight: bold;';
+                    btn.parentNode.insertBefore(bonusBtn, btn.nextSibling);
+                }
+                bonusBtn.innerText = "⭐ 進階挑戰";
+                bonusBtn.style.display = 'inline-block';
+                bonusBtn.onclick = () => this.startBonusChallenge();
+            }
+        }
+
+        rotateCurrent() {
+            [this.currentA, this.currentB] = [this.currentB, this.currentA];
+            document.getElementById('valA').innerText = this.currentA;
+            document.getElementById('sliderA').value = this.currentA;
+            document.getElementById('valB').innerText = this.currentB;
+            document.getElementById('sliderB').value = this.currentB;
+        }
+
+        enableRotation() {
+            this.canRotate3D = true;
+            document.getElementById('drag-hint').style.display = 'block';
+            document.getElementById('cuboid-container').classList.add('can-rotate');
+            this.showMessage('現在可以拖動立體圖觀察各面', 'var(--primary)');
+        }
+
+        clearAllFaces() {
+            if (this.faces.length === 0) {
+                this.showMessage('組裝區已經是空的！', 'var(--warning)');
+                return;
+            }
+
+            this.saveState();
+            this.faces.forEach(f => f.remove());
+            this.faces = [];
+            this.showMessage('已清空所有面', 'var(--primary)');
+        }
+
+        showMessage(txt, color) {
+            const box = document.getElementById('message-box');
+            box.innerText = txt;
+            box.style.backgroundColor = color;
+            box.style.display = 'block';
+            setTimeout(() => { box.style.display = 'none'; }, 4000);
+        }
+    }
+
+    const game = new CuboidGame();
+</script>
+
+</body>
+</html>
+
